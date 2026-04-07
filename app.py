@@ -1,6 +1,7 @@
 import streamlit as st
 import numpy as np
 import matplotlib.pyplot as plt
+import plotly.graph_objects as go
 #mean-square-error
 def mse(y_actual, y_pred):
     return np.mean((y_actual - y_pred) ** 2)
@@ -18,6 +19,19 @@ b = st.slider("Intercept (b)", -10.0, 10.0, 0.0)
 st.write(f"### Current Line: y = {m:.2f}x + {b:.2f}")
 y_pred = m * X + b
 error = mse(y, y_pred)
+# Create grid of m and b values
+m_vals = np.linspace(-5, 5, 50)
+b_vals = np.linspace(-10, 10, 50)
+
+M, B = np.meshgrid(m_vals, b_vals)
+
+# Compute MSE for each (m, b)
+Z = np.zeros_like(M)
+
+for i in range(len(b_vals)):
+    for j in range(len(m_vals)):
+        y_temp = M[i, j] * X + B[i, j]
+        Z[i, j] = mse(y, y_temp)
 residuals = y - y_pred
 st.metric(label="Mean Squared Error", value=f"{error:.2f}")
 fig, ax = plt.subplots()
@@ -38,3 +52,32 @@ ax.legend()
 
 
 st.pyplot(fig)
+st.subheader("Loss Surface (MSE)")
+
+fig_contour = go.Figure()
+
+# Contour heatmap
+fig_contour.add_trace(go.Contour(
+    x=m_vals,
+    y=b_vals,
+    z=Z,
+    colorscale="Viridis",
+    contours=dict(showlabels=True)
+))
+
+# Mark current (m, b)
+fig_contour.add_trace(go.Scatter(
+    x=[m],
+    y=[b],
+    mode="markers",
+    marker=dict(color="red", size=10),
+    name="Your Position"
+))
+
+fig_contour.update_layout(
+    xaxis_title="Slope (m)",
+    yaxis_title="Intercept (b)",
+    title="MSE Loss Landscape"
+)
+
+st.plotly_chart(fig_contour)
